@@ -362,6 +362,12 @@ def _emulator_screen_rect(hwnd):
     return pt.x, pt.y, w, h
 
 
+def _same_window(handle, other):
+    """Compare window handles. A ctypes HWND object never equals the plain int that Win32 calls return."""
+    first, second = (getattr(h, 'value', h) or 0 for h in (handle, other))
+    return first != 0 and (first & 0xFFFFFFFF) == (second & 0xFFFFFFFF)
+
+
 def _key_down_win(vk):
     if not IS_WINDOWS or not vk:
         return False
@@ -405,6 +411,9 @@ class MachineKeymapSession:
         threading.Thread(target=self._input_loop, daemon=True).start()
 
     def open_editor(self):
+        # The watcher may be idle, so ask for the app on screen now. adb is slow: never hold the lock for it.
+        if IS_WINDOWS and tk is not None and not self.machine.is_tv and self.machine.running:
+            self._apply_foreground(*self.machine.get_foreground_info())
         with self.lock:
             if not IS_WINDOWS or tk is None:
                 return False, 'Tính năng Cài phím ảo hiện mới hỗ trợ trên Windows (đang phát triển cho macOS/Linux).'
@@ -461,29 +470,44 @@ class MachineKeymapSession:
         self._overlay_thread = threading.Thread(target=self._run_overlay_tk, daemon=True)
         self._overlay_thread.start()
 
+    def _needs_foreground(self):
+        """Each query starts adb and a dumpsys inside Android, so skip it when no key could use the answer."""
+        with self.lock:
+            if self.editing:
+                return True
+            if self.profile is None and not self.store.list_saved_packages():
+                return False
+        hwnd = self.machine.window_handle()
+        return bool(hwnd) and _same_window(hwnd, USER32.GetForegroundWindow())
+
     def _watcher_loop(self):
         while not self.stop_event.wait(1.4):
             if not self.machine.running or not self.machine.booted:
                 self.touch.release_all()
                 continue
-            pkg, rot, w, h = self.machine.get_foreground_info()
-            self.touch.update_display_info(rot, w, h)
-            with self.lock:
-                if pkg != self.active_package:
-                    self.active_package = pkg
-                    if not self.editing:
-                        if self.store.has_profile(pkg):
-                            self.profile = self.store.load(pkg)
-                            self.touch.release_all()
-                            self._wasd_active = False
-                            self._key_slots.clear()
-                            self._ensure_overlay_thread()
-                        elif pkg in IGNORED_SYSTEM_PACKAGES:
-                            # Auto-disable when returning to Home / Launcher / Chrome / Play Store
-                            self.profile = None
-                            self.touch.release_all()
-                            self._wasd_active = False
-                            self._key_slots.clear()
+            if self._needs_foreground():
+                self._apply_foreground(*self.machine.get_foreground_info())
+
+    def _apply_foreground(self, pkg, rot, w, h):
+        if not pkg:
+            return  # Android did not answer; keep what is known
+        self.touch.update_display_info(rot, w, h)
+        with self.lock:
+            if pkg != self.active_package:
+                self.active_package = pkg
+                if not self.editing:
+                    if self.store.has_profile(pkg):
+                        self.profile = self.store.load(pkg)
+                        self.touch.release_all()
+                        self._wasd_active = False
+                        self._key_slots.clear()
+                        self._ensure_overlay_thread()
+                    elif pkg in IGNORED_SYSTEM_PACKAGES:
+                        # Auto-disable when returning to Home / Launcher / Chrome / Play Store
+                        self.profile = None
+                        self.touch.release_all()
+                        self._wasd_active = False
+                        self._key_slots.clear()
 
     def _edge_pressed(self, name):
         vk = VK_MAP.get(name, 0)
@@ -499,7 +523,7 @@ class MachineKeymapSession:
                 continue
             hwnd = self.machine.window_handle()
             fg = USER32.GetForegroundWindow() if hwnd else 0
-            focused = bool(hwnd and fg == hwnd)
+            focused = _same_window(hwnd, fg)
 
             if focused:
                 if self._edge_pressed('F1'):
@@ -509,10 +533,10 @@ class MachineKeymapSession:
                         self.show_badges = not self.show_badges
                 if self._edge_pressed('F11'):
                     with self.lock:
-                        if self.editing:
-                            self.editing = False
-                        else:
-                            self.open_editor()
+                        closing = self.editing
+                        self.editing = False
+                    if not closing:
+                        self.open_editor()
 
             with self.lock:
                 prof = self.profile
@@ -836,7 +860,7 @@ class MachineKeymapSession:
                     editing = self.editing
                     prof = self.profile
                     in_grace = time.monotonic() < self.edit_grace_until
-                    is_focused = (not IS_WINDOWS) or (fg in (hwnd, ov_hwnd)) or (editing and in_grace)
+                    is_focused = (not IS_WINDOWS) or _same_window(hwnd, fg) or _same_window(ov_hwnd, fg) or (editing and in_grace)
                     visible = (
                         rect is not None
                         and is_focused
