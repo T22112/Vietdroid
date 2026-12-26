@@ -22,3 +22,6 @@ server-deploy/
 # Secrets & signing keys (never push to GitHub)
 *.pem
 *.key
+
+# Local performance measurements
+perf-results/
