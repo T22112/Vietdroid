@@ -832,6 +832,7 @@ HTML_TEMPLATE = r'''<!doctype html>
                       <option value="Siêu nhẹ">Siêu nhẹ · 2C · 2GB</option>
                       <option value="Mượt" selected>Mượt · 4C · 3GB</option>
                       <option value="Chơi game">Chơi game · 6C · 4GB</option>
+                      <option value="Game nặng">Game nặng · 6C · 6GB</option>
                       <option value="Tối đa">Tối đa</option>
                     </select>
                   </div>
@@ -850,7 +851,7 @@ HTML_TEMPLATE = r'''<!doctype html>
                   <label class="field-label">Đồ họa</label>
                   <select id="newGraphics" class="glass-input">
                     <option value="GPU của máy" selected>GPU của máy (OpenGL ổn định)</option>
-                    <option value="DirectX (ANGLE)">DirectX (ANGLE — Windows, ít lag treo lâu)</option>
+                    <option value="DirectX (ANGLE)">DirectX (ANGLE — Google đã ngừng hỗ trợ)</option>
                     <option value="Tự động">Tự động</option>
                     <option value="GPU của máy (Vulkan)">GPU của máy (Vulkan)</option>
                     <option value="Tương thích (OpenGL)">Tương thích (OpenGL)</option>
@@ -941,11 +942,12 @@ HTML_TEMPLATE = r'''<!doctype html>
       'Siêu nhẹ': '2 nhân CPU · 2 GB RAM · 30 Hz — Tiết kiệm RAM tối đa, phù hợp máy yếu hoặc chạy nhiều máy.',
       'Mượt': '4 nhân CPU · 3 GB RAM · 45 Hz — Cân bằng mượt mà và ổn định cho đa số ứng dụng hằng ngày.',
       'Chơi game': '6 nhân CPU · 4 GB RAM · 60 Hz — Hiệu năng cao, ưu tiên FPS ổn định cho game và app nặng.',
+      'Game nặng': '6 nhân CPU · 6 GB RAM · 60 Hz — Cho game đòi hỏi nhiều RAM. Máy tính nên còn trống khoảng 8 GB RAM.',
       'Tối đa': 'Dùng tối đa CPU / RAM khả dụng · 120 Hz — Dành cho máy cấu hình mạnh cần tốc độ tối đa.'
     };
     const GRAPHICS_HINTS = {
       'GPU của máy': 'Dùng card đồ họa máy tính qua OpenGL — Mượt và ổn định nhất, tránh lỗi treo game/màn hình trắng.',
-      'DirectX (ANGLE)': 'Dùng DirectX trên Windows — Ít rò rỉ VRAM và đỡ lag dần khi treo game dài giờ trên Intel UHD / laptop.',
+      'DirectX (ANGLE)': 'Google đã ngừng hỗ trợ chế độ này trong Android Emulator. Chỉ giữ cho máy ảo đang dùng, nên chọn GPU của máy.',
       'Tự động': 'Để Android Emulator tự chọn chế độ đồ họa phù hợp với phần cứng máy tính.',
       'GPU của máy (Vulkan)': 'Bật thêm Vulkan cho game 3D mới (nếu gặp lỗi đen/treo trên một số card NVIDIA hãy đổi lại OpenGL).',
       'Tương thích (OpenGL)': 'Chế độ tương thích OpenGL — Dùng khi driver GPU cũ hoặc gặp lỗi hiển thị nhẹ.',
@@ -1178,6 +1180,8 @@ HTML_TEMPLATE = r'''<!doctype html>
                   ${cMsg ? `<span style="font-size:11.5px;color:#6ee7b7;font-weight:600;">${esc(cMsg)}</span>` : ''}
                 </div>
 
+                ${m.gpu_name ? `<p class="field-hint">GPU đang dùng: <strong>${esc(m.gpu_name)}</strong>${m.gpu_hint ? ` — ${esc(m.gpu_hint)}` : ''}</p>` : ''}
+
                 <div class="settings-grid">
                   <div class="settings-col">
                     <div class="col-heading">Hiệu năng &amp; Đồ họa</div>
@@ -1188,6 +1192,7 @@ HTML_TEMPLATE = r'''<!doctype html>
                         <option value="Siêu nhẹ" ${m.profile === 'Siêu nhẹ' ? 'selected' : ''}>Siêu nhẹ · 2 nhân · 2 GB RAM</option>
                         <option value="Mượt" ${m.profile === 'Mượt' ? 'selected' : ''}>Mượt · 4 nhân · 3 GB RAM · 45 Hz</option>
                         <option value="Chơi game" ${m.profile === 'Chơi game' ? 'selected' : ''}>Chơi game · 6 nhân · 4 GB RAM · 60 Hz</option>
+                        <option value="Game nặng" ${m.profile === 'Game nặng' ? 'selected' : ''}>Game nặng · 6 nhân · 6 GB RAM · 60 Hz</option>
                         <option value="Tối đa" ${m.profile === 'Tối đa' ? 'selected' : ''}>Tối đa · Toàn bộ CPU / RAM / 120 Hz</option>
                       </select>
                       <p class="field-hint">${esc(PROFILE_HINTS[m.profile] || '')}</p>
@@ -1197,7 +1202,7 @@ HTML_TEMPLATE = r'''<!doctype html>
                       <label class="field-label">Đồ họa</label>
                       <select data-field="graphics" data-mid="${m.index}" ${locked ? 'disabled' : ''} class="glass-input">
                         <option value="GPU của máy" ${m.graphics === 'GPU của máy' ? 'selected' : ''}>GPU của máy (OpenGL ổn định)</option>
-                        <option value="DirectX (ANGLE)" ${m.graphics === 'DirectX (ANGLE)' ? 'selected' : ''}>DirectX (ANGLE — Windows, ít lag treo lâu)</option>
+                        <option value="DirectX (ANGLE)" ${m.graphics === 'DirectX (ANGLE)' ? 'selected' : ''}>DirectX (ANGLE — Google đã ngừng hỗ trợ)</option>
                         <option value="Tự động" ${m.graphics === 'Tự động' ? 'selected' : ''}>Tự động</option>
                         <option value="GPU của máy (Vulkan)" ${m.graphics === 'GPU của máy (Vulkan)' ? 'selected' : ''}>GPU của máy (Vulkan)</option>
                         <option value="Tương thích (OpenGL)" ${m.graphics === 'Tương thích (OpenGL)' ? 'selected' : ''}>Tương thích (OpenGL)</option>
@@ -1478,7 +1483,26 @@ HTML_TEMPLATE = r'''<!doctype html>
         }
         renderBanner();
         renderList(force);
-        if (STATE.pending_update_prompt) {
+        const modalOpen = document.getElementById('modalBackdrop').classList.contains('is-open');
+        if (STATE.pending_ram_prompt && !modalOpen) {
+          const ram = STATE.pending_ram_prompt;
+          await window.pywebview.api.ack_ram_prompt();
+          showModal({
+            title: 'Thiếu RAM trống',
+            desc: `Máy tính còn trống ${ram.free_gb} GB RAM, "${ram.name}" cần khoảng ${ram.need_gb} GB. Windows có thể bị đơ. Hãy đóng bớt ứng dụng hoặc chọn chế độ hiệu năng nhẹ hơn.`,
+            buttons: [
+              { label: 'Hủy', cls: 'glass-pill' },
+              {
+                label: 'Vẫn chạy',
+                cls: 'glass-btn-primary',
+                onClick: async () => {
+                  await window.pywebview.api.start_machine(ram.index, ram.cold_boot, true);
+                  refreshState(true);
+                }
+              }
+            ]
+          });
+        } else if (STATE.pending_update_prompt && !modalOpen) {
           const rel = STATE.pending_update_prompt;
           await window.pywebview.api.ack_update_prompt(rel.version);
           showModal({
@@ -1615,6 +1639,7 @@ class LiquidGlassBridge:
         self.sdk_setup_cancel = threading.Event()
         self.update_release = None
         self.pending_update_prompt = None
+        self.pending_ram_prompt = None
         self.update_prompted_version = None
         self.update_installer = None
         self.closing = False
@@ -1869,6 +1894,8 @@ class LiquidGlassBridge:
                     'busy': m.busy,
                     'ram_mb': ram_mb,
                     'ram_label': ram_label,
+                    'gpu_name': m.gpu_name,
+                    'gpu_hint': self.core.gpu_hint(m.gpu_name),
                     'keymap': km_summary,
                     'status_title': m.status[0],
                     'status_detail': m.status[1],
@@ -1894,6 +1921,7 @@ class LiquidGlassBridge:
                     'percent': self.sdk_setup_percent,
                 },
                 'pending_update_prompt': self.pending_update_prompt,
+                'pending_ram_prompt': self.pending_ram_prompt,
             }
 
     def ack_update_prompt(self, version):
@@ -1902,7 +1930,12 @@ class LiquidGlassBridge:
             self.pending_update_prompt = None
         return {'ok': True}
 
-    def start_machine(self, index, cold_boot=False):
+    def ack_ram_prompt(self):
+        with self.lock:
+            self.pending_ram_prompt = None
+        return {'ok': True}
+
+    def start_machine(self, index, cold_boot=False, accept_low_ram=False):
         with self.lock:
             m = self._find_machine(int(index))
             if not m or m.busy or self.closing:
@@ -1913,6 +1946,15 @@ class LiquidGlassBridge:
                 return {'ok': False, 'needs_sdk': True}
             if m.running and not cold_boot:
                 return {'ok': False}
+            shortage = None if accept_low_ram else m.memory_shortage(self.core.PROFILES[m.profile])
+            if shortage:
+                # The page shows this prompt, so starts from a shortcut ask too.
+                self.pending_ram_prompt = {
+                    'index': m.index, 'name': m.name, 'cold_boot': bool(cold_boot),
+                    'free_gb': f'{shortage[0] / 1024:.1f}', 'need_gb': f'{shortage[1] / 1024:.1f}',
+                }
+                return {'ok': False}
+            self.pending_ram_prompt = None
             previous_radio = m.radio
             previous_build_key = m.build_key
             if previous_radio is None or previous_radio.imei is None or previous_build_key is None:
@@ -2650,7 +2692,7 @@ class LiquidGlassBridge:
                 if path_issue:
                     fail_detail = f'{path_issue} (xem Nhật ký).'
                 else:
-                    fail_detail = 'Thử đổi Đồ họa sang DirectX (ANGLE) / CPU hoặc xem Nhật ký.'
+                    fail_detail = 'Thử đổi Đồ họa sang Kết xuất bằng CPU hoặc xem Nhật ký.'
                 machine.status = ('Android thoát do lỗi', fail_detail)
             else:
                 machine.status = ('Đã dừng', 'Bấm ▶ để khởi động lại.')
@@ -2704,7 +2746,7 @@ class LiquidGlassBridge:
             elif readiness == 'waiting':
                 machine.status = ('Android đang chậm phản hồi', 'Bấm Wait trong cửa sổ Android để tiếp tục.')
             elif time.monotonic() - machine.started > 120:
-                machine.status = ('Đang chờ Android', 'Thử đổi Đồ họa sang DirectX (ANGLE)/CPU hoặc chọn Siêu nhẹ.')
+                machine.status = ('Đang chờ Android', 'Thử đổi Đồ họa sang Kết xuất bằng CPU hoặc chọn Siêu nhẹ.')
         elif machine.booted and (machine.auto_clean_ram or machine.eco_mode):
             now = time.monotonic()
             if machine.last_ram_clean == 0.0:
@@ -2799,6 +2841,7 @@ def _brand_logo_html(core):
 
 
 _JS_API_METHODS = (
+    'ack_ram_prompt',
     'ack_update_prompt',
     'cancel_sdk_setup',
     'check_updates_manual',

@@ -24,14 +24,13 @@ VietDroid là trình quản lý máy ảo **Android 14** có sẵn **CH Play** d
 - **122 dòng thiết bị Android thật:** **100 Điện thoại** + **12 Tablet** (giao diện máy tính bảng ngang, 0 MB tải thêm) + **6 Android TV** + **4 Google TV** (hỗ trợ điều khiển D-Pad) với model, hãng, IMEI, serial & fingerprint tách biệt từng máy.
 - **🎮 Cài phím chơi game trực tiếp trên màn hình (Windows · Không cần Root):** Bấm **`⌨ Cài phím`** (hoặc phím tắt **`F11`**) để kéo thả vòng di chuyển **WASD** và nút **Chạm / Vuốt** vào đúng vị trí skill; có sẵn mẫu nhanh **MOBA / FPS / RPG**, tự lưu & tự kích hoạt theo từng tên gói game (`F1` tạm dừng khi gõ chat, `F2` ẩn/hiện ký hiệu phím).
 - **⚡ Chống lag treo game dài giờ:**
-  - **Đồ họa `DirectX (ANGLE)` trên Windows** giúp hạn chế rò rỉ VRAM khi treo lâu trên Intel UHD / laptop.
   - **Hiển thị RAM thực tế (`RAM X.X GB`)** trên từng máy đang chạy + nút **`🧹 Dọn RAM`** xả cache nền không tắt game.
   - **Chế độ `🌙 Treo game (Eco)` 1 bấm:** tắt hiệu ứng chuyển cảnh, giảm sáng màn hình, xả cache nền và **tự động dọn RAM mỗi 30 phút** suốt thời gian treo *(kèm nút gạt riêng **Tự dọn RAM mỗi 30 phút**)*.
 - **🌐 Proxy riêng từng máy chống rò rỉ toàn diện:** Hỗ trợ **HTTP / HTTPS** và **SOCKS5** (nhận cả `ip:port:user:pass`, `user:pass:ip:port`, `user:pass@ip:port`, mật khẩu có `@`) chạy qua cầu nối nội bộ `LocalProxyBridge` — tự động **bật Global Proxy chặn rò rỉ Chrome QUIC/UDP**, **tự động đồng bộ Múi giờ (`-timezone`) & tọa độ GPS (`geo fix`)** theo đúng quốc gia/thành phố của IP Proxy, kèm nút **Test IP** kiểm tra qua HTTPS 3 nguồn dự phòng.
 - **📦 Sao lưu & Khôi phục máy ảo 1 bấm (`.vdbak`):** Xuất toàn bộ máy ảo (app, tài khoản, dữ liệu, Proxy & IMEI/Serial) thành 1 tệp `.vdbak` gọn nhẹ; bấm **`📥 Nhập máy`** để khôi phục nguyên vẹn sau khi cài lại Windows hoặc chuyển sang máy tính khác.
 - **↓ Cài đặt ứng dụng đa định dạng:** Hỗ trợ cài trực tiếp **`.apk`**, **`.xapk`**, **`.apkm`**, **`.apks`** (Split APK + tự động chép dữ liệu `.obb`).
 - **Ổ cứng máy ảo độc lập (`8 / 16 / 32 / 64 GB`) & Thu gọn dung lượng 1 chạm:** Tách riêng bộ nhớ trong khỏi RAM; bấm **🗜 Thu gọn dung lượng (`qemu-img`)** để trả dung lượng app đã gỡ về ổ cứng mà giữ nguyên 100% app còn lại & tài khoản.
-- **4 chế độ hiệu năng & Bật Root riêng từng máy (`adb root / su`):** **Siêu nhẹ** (2C · 2 GB), **Mượt** (4C · 3 GB · 45 Hz), **Chơi game** (6C · 4 GB · 60 Hz), **Tối đa** (tối đa CPU/RAM khả dụng · 120 Hz); chạy nhiều máy song song.
+- **5 chế độ hiệu năng & Bật Root riêng từng máy (`adb root / su`):** **Siêu nhẹ** (2C · 2 GB), **Mượt** (4C · 3 GB · 45 Hz), **Chơi game** (6C · 4 GB · 60 Hz), **Game nặng** (6C · 6 GB · 60 Hz), **Tối đa** (tối đa CPU/RAM khả dụng · 120 Hz); chạy nhiều máy song song.
 - **Tự động tải Android 14 chính chủ** và **cập nhật tự động xác thực chữ ký số Ed25519**.
 
 ---
@@ -81,8 +80,8 @@ VietDroid là trình quản lý máy ảo **Android 14** có sẵn **CH Play** d
 - **Thiếu tăng tốc ảo hóa:**
   - *Windows:* Bật **Windows Hypervisor Platform** trong *Turn Windows features on or off* (và bật Intel VT-x / AMD-V trong BIOS) rồi khởi động lại.
   - *Linux:* Chạy `sudo usermod -aG kvm $USER` và đăng nhập lại.
-- **Treo game lâu bị lag / Intel UHD:** Dừng máy → đổi **Đồ họa** sang **`DirectX (ANGLE)`** (Windows) và bật **`🌙 Treo game (Eco)`** khi treo.
-- **CH Play tự thoát / Màn hình đen:** Dừng máy → đổi **Đồ họa** sang **`DirectX (ANGLE)`**, **`Tương thích (OpenGL)`** hoặc **`Kết xuất bằng CPU`** → Khởi động lại.
+- **Treo game lâu bị lag / Intel UHD:** Dừng máy và khởi động lại, rồi bật **`🌙 Treo game (Eco)`** khi treo.
+- **CH Play tự thoát / Màn hình đen:** Dừng máy → đổi **Đồ họa** sang **`Kết xuất bằng CPU`** để kiểm tra lỗi driver → Khởi động lại.
 - **Dùng Proxy US mà Google nhớ vị trí cũ:** VietDroid tự chặn rò rỉ QUIC + đồng bộ Múi giờ & GPS theo IP Proxy; nếu Chrome từng mở Google trước đó, hãy xóa cookie `google.com` hoặc mở Tab ẩn danh.
 - **Không đủ dung lượng:** Cần tối thiểu **6 GB** trống để tải Android 14 và tạo máy ảo.
 
@@ -97,6 +96,13 @@ cd Vietdroid
 git checkout dev
 python VietDroid.pyw
 ```
+
+### Đo hiệu năng game
+Mở máy ảo và game trước, rồi chạy (mặc định đo 5 phút):
+```bash
+python tools/measure_perf.py --label game-nang
+```
+Kết quả gồm FPS, khung hình chậm, CPU, RAM và tải GPU, lưu trong `perf-results/`. Chỉ số nào không đọc được sẽ ghi “không có”.
 
 ### Quy trình nhánh & Pull Request
 - `production`: Bản phát hành chính thức đang chạy trên `https://vietdroid.com`.

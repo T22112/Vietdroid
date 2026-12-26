@@ -26,6 +26,7 @@ from uuid import uuid4
 from analytics import AppAnalytics
 from android_setup import ANDROID_ABI, EXE_SUFFIX, IS_LINUX, IS_MACOS, IS_WINDOWS, TV_ABI, SetupCancelled, install_android_sdk
 from boot_model import profile_ramdisk
+from gpu_info import gpu_from_gles, gpu_hint, gpu_kind
 from proxy_bridge import LocalProxyBridge, LocalSocksBridge, PROXY_MODES, PROXY_MODE_LABELS, parse_proxy, test_proxy
 from radio import RadioProfile, system_with_imei
 from updater import UpdateCancelled, check_for_update, download_update
@@ -213,6 +214,21 @@ def host_memory_mb():
     return 0
 
 
+def host_free_memory_mb():
+    """Physical memory that is free right now, or 0 when the system does not tell."""
+    if IS_WINDOWS:
+        status = MemoryStatusEx()
+        status.dwLength = ctypes.sizeof(MemoryStatusEx)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return status.ullAvailPhys // (1024 * 1024)
+    elif IS_LINUX:
+        with contextlib.suppress(OSError, ValueError, IndexError):
+            for line in Path('/proc/meminfo').read_text().splitlines():
+                if line.startswith('MemAvailable:'):
+                    return int(line.split()[1]) // 1024
+    return 0
+
+
 def is_weak_host():
     ram_mb = host_memory_mb()
     cores = os.cpu_count() or 0
@@ -237,9 +253,12 @@ class Profile(NamedTuple):
 PROFILES = {
     'Mượt': Profile(4, 3072, 480, 214, 45, True, False),
     'Chơi game': Profile(6, 4096, 720, 320, 60, True, False),
+    'Game nặng': Profile(6, 6144, 720, 320, 60, True, False),
     'Tối đa': Profile(0, 0, 0, 640, 120, True, False, True),
     'Siêu nhẹ': Profile(2, 2048, 360, 160, 30, False, True),
 }
+# Left free for Windows and the emulator's own memory when a machine starts (estimate).
+RAM_HEADROOM_MB = 1536
 GRAPHICS = {
     'Tự động': 'auto',
     'GPU của máy': 'host',
@@ -586,6 +605,7 @@ class Android:
         self.proxy_geo = None
         self.proxy_applied = False
         self.root_elevated = False
+        self.gpu_name = ''
         self.process = None
         self.engine_alias = None
         self.direct_qemu = False
@@ -746,6 +766,15 @@ class Android:
         max_safe = min(ram_mb * 3 // 4, max(4096, ram_mb - 2048))
         rounded = (max_safe // 512) * 512
         return max(4096, min(32768, rounded))
+
+    def memory_shortage(self, profile):
+        """(free MB, needed MB) when starting would leave the computer short of memory, else None."""
+        free = host_free_memory_mb()
+        if free <= 0:
+            return None
+        free += self.memory_usage_mb()  # a restart gives this back first
+        need = self.allocated_memory(profile) + RAM_HEADROOM_MB
+        return (free, need) if free < need else None
 
     @property
     def renderer(self):
@@ -1337,6 +1366,8 @@ class Android:
             self.root_elevated = True
         if not self.proxy_applied:
             self.apply_proxy_environment()
+        code, gles = self.command('shell', 'dumpsys SurfaceFlinger | grep GLES:')
+        self.gpu_name = gpu_from_gles(gles) if code == 0 else ''
         return 'ready'
 
     def apply_proxy_environment(self):
@@ -1412,6 +1443,7 @@ class Android:
         self.proxy_geo = None
         self.proxy_applied = False
         self.root_elevated = False
+        self.gpu_name = ''
         self.process = self.port = self.serial = self.probe = None
         self.direct_qemu = False
         self.abort_cleanup_attempted = False
@@ -3104,7 +3136,7 @@ class Window:
         selected_name = self.profile.get()
         profile = PROFILES[selected_name]
         self.sound.set(profile.audio)
-        if selected_name in ('Chơi game', 'Tối đa'):
+        if selected_name in ('Chơi game', 'Game nặng', 'Tối đa'):
             self.graphics.set('GPU của máy')
         self.save_options()
         self.update_specs(profile)
@@ -3347,6 +3379,12 @@ class Window:
         if not machine.installed:
             self.start_sdk_setup(root_mode=machine.root_mode, image_mode=machine.image_mode)
             return
+        shortage = machine.memory_shortage(PROFILES[machine.profile])
+        if shortage and not messagebox.askyesno(
+                'VietDroid · Thiếu RAM trống',
+                f'Máy tính còn trống {shortage[0] / 1024:.1f} GB RAM, “{machine.name}” cần khoảng {shortage[1] / 1024:.1f} GB. '
+                'Windows có thể bị đơ.\n\nVẫn chạy?', icon='warning', default='no', parent=self.root):
+            return
         self.clear_notice()
         previous_radio = machine.radio
         previous_build_key = machine.build_key
@@ -3437,6 +3475,8 @@ class Window:
                     machine.status = ('Android Root sẵn sàng', 'Đã bật quyền Root (adb root & su). Dùng Cài APK để cài ứng dụng.')
                 else:
                     machine.status = ('Android sẵn sàng', 'Mở CH Play để tìm và cài ứng dụng.')
+                if gpu_hint(machine.gpu_name):
+                    machine.status = (machine.status[0], f'GPU: {machine.gpu_name}. {gpu_hint(machine.gpu_name)}')
             elif readiness == 'waiting':
                 machine.status = ('Android đang chậm phản hồi', 'Bấm Wait trong cửa sổ Android để tiếp tục.')
             elif readiness == 'model_mismatch':
